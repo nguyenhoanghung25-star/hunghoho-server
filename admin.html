@@ -1,0 +1,51 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hunghoho · Quản trị mã</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121212;color:#f8f4f0;font:16px system-ui}main{max-width:1050px;margin:65px auto;padding:0 20px}h1{color:#ff903d;font-size:42px;margin:0 0 24px}section{background:#202020;border:1px solid #424242;border-radius:12px;padding:22px;margin-bottom:20px}label,input,button{display:inline-block;margin:4px}input,button{font:inherit;padding:10px;border-radius:6px}input{width:110px;background:#151515;border:1px solid #727272;color:white}button{background:#ff903d;color:#201509;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.5}output{display:block;margin:14px 4px 0;overflow-wrap:anywhere;color:#ffd4b0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px;border-bottom:1px solid #454545;white-space:nowrap}th{font-size:14px;color:#ffad71}code{font-size:1em}
+</style>
+<main><h1>Hunghoho</h1><section><form id="issue"><label for="package">ID gói CertNew</label><input type="number" id="package" min="1" step="1" required><label for="quantity">Số mã</label><input type="number" id="quantity" min="1" max="50" value="1" required><button>Tạo mã</button></form><output id="status" aria-live="polite"></output><button id="copy" hidden>Sao chép mã vừa tạo</button></section>
+<section class="scroll"><button id="refresh">Làm mới</button><table><thead><tr><th>Mã</th><th>Gói</th><th>UDID</th><th>Trạng thái</th><th>Đơn CertNew</th></tr></thead><tbody id="rows"></tbody></table></section></main>
+<script>
+const issue = document.querySelector('#issue');
+const status = document.querySelector('#status');
+const copy = document.querySelector('#copy');
+let issued = [];
+async function codes(body) {
+  const options = body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {};
+  const response = await fetch('/admin/codes', options);
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error);
+  return result;
+}
+async function refresh() {
+  const rows = document.querySelector('#rows');
+  const result = await codes();
+  rows.replaceChildren();
+  for (const item of result.codes) {
+    const row = rows.insertRow();
+    for (const value of [item.label, item.package_id, item.udid, item.status, item.order_id]) {
+      row.insertCell().textContent = value || '—';
+    }
+  }
+}
+issue.onsubmit = async event => {
+  event.preventDefault();
+  const submit = issue.querySelector('button');
+  submit.disabled = true;
+  try {
+    const result = await codes({packageId: document.querySelector('#package').valueAsNumber, quantity: document.querySelector('#quantity').valueAsNumber});
+    issued = result.issued;
+    status.textContent = 'Đã tạo: ' + issued.join(', ');
+    copy.hidden = false;
+    await refresh();
+  } catch (error) { status.textContent = error.message; }
+  finally { submit.disabled = false; }
+};
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(issued.join('\n')); }
+  catch { status.textContent = issued.join(', '); }
+};
+function load() { refresh().catch(error => { status.textContent = error.message; }); }
+document.querySelector('#refresh').onclick = load;
+load();
+</script></html>

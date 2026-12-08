@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: hunghoho-activation
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /health
+    disk:
+      name: activation-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: HHH_BIND
+        value: 0.0.0.0
+      - key: HHH_DB
+        value: /data/hunghoho.sqlite3
+      - key: CERTNEW_TOKEN
+        sync: false
+      - key: HHH_ADMIN_PASSWORD
+        sync: false
